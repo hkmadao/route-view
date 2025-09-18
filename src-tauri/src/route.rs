@@ -72,7 +72,7 @@ fn u32_to_ip(number_ip: u32) -> String {
     return format!("{0}.{1}.{2}.{3}", ip_first, ip_second, ip_third, ip_fourth);
 }
 
-pub(crate) fn delete_route(delete_all: bool, dest: String) {
+pub(crate) fn delete_route(delete_all: bool, dest: String) -> bool {
     unsafe {
         let mut size = 10 * 1024u32;
         let ipaddrtable: *mut MIB_IPFORWARDTABLE =
@@ -94,25 +94,31 @@ pub(crate) fn delete_route(delete_all: bool, dest: String) {
                         let delete_result = DeleteIpForwardEntry(ptr);
                         if WIN32_ERROR(delete_result) != ERROR_SUCCESS {
                             println!("{:?}", WIN32_ERROR(delete_result));
+                            return false;
                         }
                     } else {
                         let ip = ipv4_to_u32(dest.clone());
                         if ptr.dwForwardDest == ip {
                             let delete_result = DeleteIpForwardEntry(ptr);
                             if WIN32_ERROR(delete_result) == ERROR_SUCCESS {
-                                return;
+                                continue;
                             } else {
                                 println!("{:?}", WIN32_ERROR(delete_result));
+                                return false;
                             }
+                        } else {
+                            return false;
                         }
                     }
                 }
             }
+            return true;
         }
+        return false;
     };
 }
 
-pub(crate) fn insert_route(add_table: IpStaticForwardTable) {
+pub(crate) fn insert_route(add_table: IpStaticForwardTable) -> bool {
     unsafe {
         let size = 10 * 1024u32;
         let ipforward_row: *mut MIB_IPFORWARDROW = libc::malloc(size as _) as *mut MIB_IPFORWARDROW;
@@ -125,9 +131,10 @@ pub(crate) fn insert_route(add_table: IpStaticForwardTable) {
         (*ipforward_row).Anonymous2.ForwardProto = NL_ROUTE_PROTOCOL(proto.clone() as i32);
         let r = CreateIpForwardEntry(ipforward_row);
         if WIN32_ERROR(r) == ERROR_SUCCESS {
-            return;
+            return true;
         } else {
             println!("{:?}", WIN32_ERROR(r));
+            return false;
         }
     };
 }

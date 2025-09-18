@@ -1,26 +1,34 @@
-import { Button, Table } from "antd";
-import {
-  EditableProTable,
-  ProColumns,
-  ProFormRadio,
-  nanoid,
-} from "@ant-design/pro-components";
-import React, { useEffect, useState } from "react";
-import { TRoute, initRoutekData } from "../modle";
-import { invoke } from "@tauri-apps/api";
+import { Button } from "antd";
+import { ActionType, EditableProTable, ProColumns } from "@ant-design/pro-components";
+import React, { useEffect, useRef, useState } from "react";
+import { actionNew, TRoute } from "../modle";
 import { useDispatch } from "react-redux";
 import { useRouteData } from "../hooks";
-import { getRoute } from "../store/async-thunk";
+import {
+  addRoute,
+  getRoute,
+  removeAllRoute,
+  removeRoute,
+} from "../store/async-thunk";
+import { actions } from "../store";
 
 function Route() {
   const dispatch = useDispatch();
   const [editableKeys, setEditableRowKeys] = useState<React.Key[]>([]);
   const dataSource = useRouteData();
-  console.log("routes", dataSource);
+  const actionRef = useRef<ActionType>(null);
 
   useEffect(() => {
     handleRefresh();
   }, []);
+
+  useEffect(() => {
+    const newRoute = dataSource.findLast((route) => route.action === actionNew);
+    if (newRoute) {
+      // setEditableRowKeys([newRoute.id]);
+      actionRef.current?.startEditable(newRoute.id);
+    }
+  }, [dataSource]);
 
   const handleRefresh = async () => {
     dispatch(getRoute());
@@ -80,6 +88,7 @@ function Route() {
       render: (text, record, _, action) => [
         <a
           key="editable"
+          style={{ display: record.action === 1 ? "block" : "none" }}
           onClick={() => {
             action?.startEditable?.(record.id);
           }}
@@ -94,30 +103,17 @@ function Route() {
   ];
 
   const handleAddRecord = () => {
-    const routeNew: TRoute = {
-      key: nanoid(),
-      id: nanoid(),
-      dest: "192.168.0.0",
-      mask: "255.255.255.0",
-      nextHop: "192.168.0.1",
-      interfaceId: "1",
-      proto: "3",
-    };
-    return routeNew;
+    dispatch(actions.addRoute());
   };
 
   const handleRemove = (record: TRoute) => {
-    return async () => {
-      const r = await invoke("remove_route", {
-        deleteAll: false,
-        dest: record.dest,
-      });
-      //   setDataSource(dataSource.filter((item) => item.id !== record.id));
+    return () => {
+      dispatch(removeRoute(record));
     };
   };
 
   const handleRemoveAll = async () => {
-    const r = await invoke("remove_route", { deleteAll: true, dest: "" });
+    dispatch(removeAllRoute());
     handleRefresh();
   };
 
@@ -130,8 +126,7 @@ function Route() {
       index?: number | undefined;
     }
   ) => {
-    console.log(rowKey, row, originRow);
-    const r = await invoke("add_route", { addTable: row });
+    dispatch(addRoute(row));
   };
 
   return (
@@ -140,15 +135,14 @@ function Route() {
         size={"small"}
         rowKey="id"
         headerTitle="ipv4手动管理路由"
+        actionRef={actionRef}
         scroll={{
           x: 300,
           y: 300,
         }}
-        recordCreatorProps={{
-          position: "bottom",
-          record: handleAddRecord,
-        }}
+        recordCreatorProps={false}
         toolBarRender={() => [
+          <Button onClick={handleAddRecord}>添加</Button>,
           <Button onClick={handleRemoveAll}>清空</Button>,
           <Button onClick={handleRefresh}>刷新</Button>,
         ]}

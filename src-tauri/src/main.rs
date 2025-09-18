@@ -34,15 +34,13 @@ fn get_route() -> Vec<IpStaticForwardTable> {
 }
 
 #[tauri::command]
-fn remove_route(deleteAll: bool, dest: String) -> String {
-    delete_route(deleteAll, dest);
-    "hello".to_string()
+fn remove_route(deleteAll: bool, dest: String) -> bool {
+    delete_route(deleteAll, dest)
 }
 
 #[tauri::command]
-fn add_route(addTable: IpStaticForwardTable) -> String {
-    insert_route(addTable);
-    "hello".to_string()
+fn add_route(addTable: IpStaticForwardTable) -> bool {
+    insert_route(addTable)
 }
 
 fn main() {

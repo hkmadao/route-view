@@ -14,6 +14,8 @@ export interface TNetwork {
     dhcpv4Addr?: string;
 }
 
+export const actionUnChang = 0;
+export const actionNew = 1;
 
 
 export interface TRoute {
@@ -24,6 +26,7 @@ export interface TRoute {
     nextHop: string;
     interfaceId: string;
     proto: String;
+    action?: 0 | 1;
 }
 
 export const initRoutekData: TRoute[] = [
