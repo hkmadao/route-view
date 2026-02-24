@@ -6,4 +6,6 @@ export type TDomainStore = {
   loadingCount: number;
   routeData: TRoute[];
   interfaceData: TNetwork[];
+  pngArray?: Uint8Array;
+  pngData?: string;
 }

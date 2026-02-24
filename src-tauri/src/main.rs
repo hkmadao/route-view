@@ -6,6 +6,11 @@
 mod network;
 mod route;
 mod util;
+mod api_test {
+    pub mod inputbot;
+    pub mod mouse;
+    pub mod screenshot;
+}
 
 use network::{fetch_network, NetWork};
 
@@ -19,6 +24,30 @@ use std::process::Command;
 #[tauri::command]
 fn greet(name: &str) -> String {
     return format!("Hello, {}! You've been greeted from Rust!", name);
+}
+
+#[tauri::command]
+fn call_window_api() {
+    api_test::inputbot::Num1Input();
+    api_test::mouse::mouseMove();
+}
+
+#[tauri::command]
+fn call_screen_shot() -> Vec<u8> {
+    if let Some(bytes) = api_test::screenshot::screenshot() {
+        return bytes;
+    } else {
+        return vec![];
+    }
+}
+
+#[tauri::command]
+async fn call_screen_shot_base64() -> Result<String, String> {
+    return api_test::screenshot::screenshot2base64().await;
+    // 模拟异步操作，例如网络请求
+    // let data = reqwest::get("https://api.example.com/data").await.map_err(|e| e.to_string())?;
+    // let body = data.text().await.map_err(|e| e.to_string())?;
+    // Ok(body)
 }
 
 #[tauri::command]
@@ -47,6 +76,9 @@ fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             greet,
+            call_window_api,
+            call_screen_shot,
+            call_screen_shot_base64,
             get_route,
             get_network,
             remove_route,

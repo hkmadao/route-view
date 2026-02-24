@@ -1,5 +1,9 @@
 import { Button } from "antd";
-import { ActionType, EditableProTable, ProColumns } from "@ant-design/pro-components";
+import {
+  ActionType,
+  EditableProTable,
+  ProColumns,
+} from "@ant-design/pro-components";
 import React, { useEffect, useRef, useState } from "react";
 import { actionNew, TRoute } from "../modle";
 import { useDispatch } from "react-redux";
@@ -23,7 +27,10 @@ function Route() {
   }, []);
 
   useEffect(() => {
-    const newRoute = dataSource.findLast((route) => route.action === actionNew);
+    // @ts-ignore
+    const newRoute = dataSource.findLast(
+      (route: TRoute) => route.action === actionNew
+    );
     if (newRoute) {
       // setEditableRowKeys([newRoute.id]);
       actionRef.current?.startEditable(newRoute.id);

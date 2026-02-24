@@ -3,6 +3,29 @@ import { TNetwork, TRoute } from '../modle';
 import { invoke } from '@tauri-apps/api';
 import { message } from 'antd';
 
+export const callWindowAPI = createAsyncThunk(
+  `/callWindowAPI`,
+  async (params: void, thunkAPI) => {
+    await invoke("call_window_api");
+  },
+);
+
+export const callScreenShot = createAsyncThunk(
+  `/callScreenShot`,
+  async (params: void, thunkAPI) => {
+    const arr: Uint8Array = await invoke("call_screen_shot");
+    return arr;
+  },
+);
+
+export const callScreenShotBase64 = createAsyncThunk(
+  `/callScreenShotBase64`,
+  async (params: void, thunkAPI) => {
+    const arr: string = await invoke("call_screen_shot_base64");
+    return arr;
+  },
+);
+
 export const getNetwork = createAsyncThunk(
   `/getNetwork`,
   async (params: void, thunkAPI) => {

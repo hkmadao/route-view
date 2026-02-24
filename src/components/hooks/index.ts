@@ -14,6 +14,15 @@ const selectInterfaceData = (state: { [x: string]: TDomainStore }) => {
   return state[componentName].interfaceData;
 };
 
+const selectPngArray = (state: { [x: string]: TDomainStore }) => {
+  return state[componentName].pngArray;
+};
+
+const selectPngData = (state: { [x: string]: TDomainStore }) => {
+  console.log(state[componentName].pngData);
+  return state[componentName].pngData;
+};
+
 export const useLoadingStatus = () => {
   return useSelector(selectStatus);
 };
@@ -25,3 +34,12 @@ export const useInterfaceData = () => {
 export const useRouteData = () => {
   return useSelector(selectRouteDataData);
 };
+
+export const usePngArray = () => {
+  return useSelector(selectPngArray);
+};
+
+export const usePngData = () => {
+  return useSelector(selectPngData);
+};
+

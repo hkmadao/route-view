@@ -1,14 +1,37 @@
-import { Button, Table } from "antd";
+import { Button, Input, Table } from "antd";
 import { ColumnType } from "antd/es/table";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { TNetwork } from "../modle";
-import { useInterfaceData } from "../hooks";
-import { getNetwork } from "../store/async-thunk";
+import { useInterfaceData, usePngArray, usePngData } from "../hooks";
+import {
+  getNetwork,
+  callWindowAPI,
+  callScreenShot,
+  callScreenShotBase64,
+} from "../store/async-thunk";
 import { useDispatch } from "react-redux";
 
 function Network() {
   const dataSource = useInterfaceData();
+  const pngArr = usePngArray();
+  const pngBase64 = usePngData();
   const dispatch = useDispatch();
+
+  const url = useMemo(() => {
+    if (!pngArr) return;
+    // 创建一个Uint8Array（或其他TypedArray类型）
+    let uint8 = new Uint8Array(pngArr);
+    console.log("uint8", uint8);
+
+    // 使用Uint8Array的buffer属性来获取ArrayBuffer
+    let arrayBuffer = uint8.buffer;
+    // 将ArrayBuffer转换为Blob
+    const blob = new Blob([arrayBuffer], { type: "image/png" });
+    // 使用Blob对象，例如创建一个URL用于下载或预览
+    const url = URL.createObjectURL(blob);
+    console.log("url", url);
+    return url;
+  }, [pngArr]);
 
   useEffect(() => {
     handleRefresh();
@@ -16,6 +39,15 @@ function Network() {
 
   const handleRefresh = async () => {
     dispatch(getNetwork());
+  };
+
+  const handleScreenShot = async () => {
+    // dispatch(callScreenShot());
+    dispatch(callScreenShotBase64());
+  };
+
+  const handleClick = async () => {
+    dispatch(callWindowAPI());
   };
 
   const columns: ColumnType<TNetwork>[] = [
@@ -83,7 +115,17 @@ function Network() {
           justifyContent: "end",
         }}
       >
+        <Input onClick={handleClick} />
+        <Button onClick={handleScreenShot}>截图</Button>
         <Button onClick={handleRefresh}>刷新</Button>
+      </div>
+      <div>
+        图片：
+        <img src={url} />
+      </div>
+      <div>
+        图片1：
+        <img src={`${pngBase64}`} />
       </div>
       <Table
         size={"small"}

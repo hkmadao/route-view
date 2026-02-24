@@ -1,6 +1,7 @@
 extern crate libc;
 
 use crate::util::{to_hex, to_ip, u32_to_ipv4};
+use mouse_rs::{types::keys::Keys, Mouse};
 use serde::{de, Deserialize, Serialize};
 use windows::Win32::{
     Foundation::{ERROR_SUCCESS, WIN32_ERROR},
@@ -122,30 +123,38 @@ fn interface_print(adapteraddresses: *mut IP_ADAPTER_ADDRESSES_LH) -> NetWork {
         network.description = description;
         let dns_addr = (*adapteraddresses).FirstDnsServerAddress;
         if !&dns_addr.is_null() {
-            network.firstDns = to_ip(&(*(*dns_addr).Address.lpSockaddr).sa_data[2..6]).join(".");
+            let lpSockaddr = *(*dns_addr).Address.lpSockaddr;
+            network.firstDns = to_ip(&(lpSockaddr.sa_data[2..6])).join(".");
             let dns_addr = (*dns_addr).Next;
             if !&dns_addr.is_null() {
-                network.secondDns =
-                    to_ip(&(*(*dns_addr).Address.lpSockaddr).sa_data[2..6]).join(".");
+                let lpSockaddr = *(*dns_addr).Address.lpSockaddr;
+                network.secondDns = to_ip(&(lpSockaddr.sa_data[2..6])).join(".");
             }
         }
         let dhcp_addr = (*adapteraddresses).Dhcpv4Server;
         if !&dhcp_addr.lpSockaddr.is_null() {
-            network.dhcpv4Addr = to_ip(&(*dhcp_addr.lpSockaddr).sa_data[2..6]).join(".");
+            let lpSockaddr =  *(*adapteraddresses).Dhcpv4Server.lpSockaddr;
+            network.dhcpv4Addr = to_ip(&(lpSockaddr.sa_data[2..6])).join(".");
         }
         let gateway_addr = (*adapteraddresses).FirstGatewayAddress;
 
         if !gateway_addr.is_null() && !(*gateway_addr).Address.lpSockaddr.is_null() {
+            let lpSockaddr =  *((*gateway_addr).Address.lpSockaddr);
             network.gateway =
-                to_ip(&((*(*gateway_addr).Address.lpSockaddr).sa_data[2..6])).join(".");
+                to_ip(&(lpSockaddr.sa_data[2..6])).join(".");
         }
         network.interfaceId = (*adapteraddresses).Anonymous1.Anonymous.IfIndex.to_string();
-        network.macAddr = to_hex(&(*adapteraddresses).PhysicalAddress[..6]).join("-");
+        let phys = (*adapteraddresses).PhysicalAddress;
+        network.macAddr = to_hex(&phys[..6]).join("-");
     }
     network
 }
 
 fn fetch_ip_addr_table() -> Vec<IpAddressTable> {
+    // let mouse = Mouse::new();
+    // mouse.move_to(500, 500).expect("Unable to move mouse");
+    // mouse.press(&Keys::RIGHT).expect("Unable to press button");
+    // mouse.release(&Keys::RIGHT).expect("Unable to release button");
     unsafe {
         let mut size = 10 * 1024u32;
         let ipaddrtable: *mut MIB_IPADDRTABLE = libc::malloc(size as _) as *mut MIB_IPADDRTABLE;

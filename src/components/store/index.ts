@@ -6,7 +6,7 @@ import {
 } from '@reduxjs/toolkit';
 import { initialState } from './initial-state';
 import { componentName } from '../conf';
-import { addRoute, getNetwork, getRoute, removeAllRoute, removeRoute } from './async-thunk';
+import { addRoute, callScreenShot, callScreenShotBase64, callWindowAPI, getNetwork, getRoute, removeAllRoute, removeRoute } from './async-thunk';
 import * as reducers from './actions'
 
 export const slice = createSlice({
@@ -17,6 +17,32 @@ export const slice = createSlice({
   },
   extraReducers: (builder) => {
     builder
+      .addCase(callWindowAPI.pending, (state, action) => {
+      })
+      .addCase(callWindowAPI.rejected, (state, action) => {
+      })
+      .addCase(callWindowAPI.fulfilled, (state, action) => {
+      })
+      .addCase(callScreenShot.pending, (state, action) => {
+        state.status = 'loading';
+      })
+      .addCase(callScreenShot.rejected, (state, action) => {
+        state.status = 'failed';
+      })
+      .addCase(callScreenShot.fulfilled, (state, action) => {
+        state.status = 'succeeded';
+        state.pngArray = action.payload;
+      })
+      .addCase(callScreenShotBase64.pending, (state, action) => {
+        state.status = 'loading';
+      })
+      .addCase(callScreenShotBase64.rejected, (state, action) => {
+        state.status = 'failed';
+      })
+      .addCase(callScreenShotBase64.fulfilled, (state, action) => {
+        state.status = 'succeeded';
+        state.pngData = action.payload;
+      })
       .addCase(getNetwork.pending, (state, action) => {
         state.status = 'loading';
       })

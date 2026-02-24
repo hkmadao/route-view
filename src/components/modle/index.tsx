@@ -1,4 +1,4 @@
-export interface TNetwork {
+export type TNetwork = {
     key: string;
     name: string;
     displayName?: string;
@@ -18,7 +18,7 @@ export const actionUnChang = 0;
 export const actionNew = 1;
 
 
-export interface TRoute {
+export type TRoute = {
     key: string;
     id: string;
     dest: string;
