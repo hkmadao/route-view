@@ -22,6 +22,7 @@ export const callScreenShotBase64 = createAsyncThunk(
   `/callScreenShotBase64`,
   async (params: void, thunkAPI) => {
     const arr: string = await invoke("call_screen_shot_base64");
+    console.log(arr);
     return arr;
   },
 );

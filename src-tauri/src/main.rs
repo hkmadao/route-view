@@ -11,6 +11,10 @@ mod api_test {
     pub mod mouse;
     pub mod screenshot;
 }
+mod auto_flow{
+    pub mod flow;
+    pub mod key_queue;
+}
 
 use network::{fetch_network, NetWork};
 
@@ -43,11 +47,11 @@ fn call_screen_shot() -> Vec<u8> {
 
 #[tauri::command]
 async fn call_screen_shot_base64() -> Result<String, String> {
-    return api_test::screenshot::screenshot2base64().await;
-    // 模拟异步操作，例如网络请求
-    // let data = reqwest::get("https://api.example.com/data").await.map_err(|e| e.to_string())?;
-    // let body = data.text().await.map_err(|e| e.to_string())?;
-    // Ok(body)
+    let result = api_test::screenshot::screenshot2base64().await;
+    if let Err(e) = &result {
+        println!("result: {:?}", e);
+    }
+    return result;
 }
 
 #[tauri::command]

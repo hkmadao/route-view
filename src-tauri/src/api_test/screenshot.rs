@@ -1,6 +1,7 @@
 use base64::encode;
 use fs_extra::dir;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::io::Read;
 use std::{fs::File, time::Instant};
 use xcap::Window;
@@ -9,6 +10,13 @@ use xcap::Window;
 struct QwenRequest {
     model: String,
     messages: Vec<QwenMessage>,
+    response_format: QwenResponseFormat,
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+struct QwenResponseFormat {
+    #[serde(rename = "type")]
+    type_: String,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -29,6 +37,55 @@ struct QwenContent {
 struct QwenImageUrl {
     url: String,
 }
+
+#[derive(Serialize, Deserialize, Debug)]
+struct QwenResponse {
+    choices: Vec<QwenResponseChoice>,
+    usage: QwenResponseUsage,
+    object: String,
+    created: i32,
+    system_fingerprint: Option<String>,
+    model: String,
+    id: String,
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+struct QwenResponseChoice {
+    message: QwenResponseMessage,
+    finish_reason: String,
+    index: i32,
+    logprobs: Option<QwenResponseLogprobs>,
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+struct QwenResponseUsage {
+    prompt_tokens: i32,
+    completion_tokens: i32,
+    total_tokens: i32,
+    completion_tokens_details: Option<QwenCompletionTokensDetails>,
+    prompt_tokens_details: Option<QwenPromptTokensDetails>,
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+struct QwenCompletionTokensDetails {
+    text_tokens: Option<i32>,
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+struct QwenPromptTokensDetails {
+    image_tokens: Option<i32>,
+    text_tokens: Option<i32>,
+    cached_tokens: Option<i32>,
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+struct QwenResponseMessage {
+    role: String,
+    content: String,
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+struct QwenResponseLogprobs {}
 
 fn load_image_to_bytes(path: &str) -> Result<Vec<u8>, String> {
     // 打开文件
@@ -135,7 +192,7 @@ pub async fn screenshot2base64() -> Result<String, String> {
             )
         );
 
-        if "微信" != window.title().unwrap() {
+        if "Steam" != window.title().unwrap() {
             continue;
         }
 
@@ -168,24 +225,60 @@ pub async fn screenshot2base64() -> Result<String, String> {
                             QwenContent {
                                 type_: "image_url".to_string(),
                                 text: None,
-                                image_url: Some(QwenImageUrl { url: image_base64.clone() }),
+                                image_url: Some(QwenImageUrl {
+                                    url: image_base64.clone(),
+                                }),
                             },
                             QwenContent {
                                 type_: "text".to_string(),
                                 image_url: None,
-                                text: Some("图中描绘的是什么景象?".to_string()),
+                                text: Some(r#"帮我找到图中“开始游戏”按钮在图片中的开始坐标和结束坐标，按如下JSON格式输出：{"success":bool,"result":["start":{"x":0,"y":0},"end":{"x":0,"y":0}]}"#.to_string()),
                             },
                         ],
                     }],
+                    response_format: QwenResponseFormat {
+                        type_: "json_object".to_string()
+                    },
                 };
                 let client = reqwest::Client::new();
                 let res = client
-                    .post("http://127.0.0.1:8080/api/v1/screenshot")
+                    .post("https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions")
                     .header("Content-Type", "application/json")
-                    .header("Authorization", "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbiIsImlhdCI6MTY5NjE5NjQxNywiZXhwIjoxNjk2MTk5MTE3fQ.5X5qZY7yX2ZY7yX2ZY7yX2ZY7yX2Z")
+                    .header(
+                        "Authorization",
+                        "Bearer 1234567890",
+                    )
                     .body(serde_json::to_string(&qwen_request).unwrap())
                     .send()
-                    .await.unwrap();
+                    .await
+                    .map_err(|e| e.to_string())?;
+
+                let text = res.text().await.map_err(|e| e.to_string())?;
+                println!("res11: {}", &text);
+
+                let response =
+                    serde_json::from_str::<QwenResponse>(&text).map_err(|e| e.to_string())?;
+                println!("response:{:?}", response);
+
+                let res_msg = response.choices[0].message.content.clone();
+                println!("res_msg:{}", res_msg);
+
+                let msg_json =
+                    serde_json::from_str::<Value>(&res_msg).map_err(|e| e.to_string())?;
+                let success = msg_json["success"].as_bool().ok_or("Invalid JSON")?;
+                if success {
+                    let result = msg_json["result"].as_array().ok_or("Invalid JSON")?;
+                    let start = result[0]["start"].as_object().ok_or("Invalid JSON")?;
+                    let end = result[0]["end"].as_object().ok_or("Invalid JSON")?;
+                    let start_x = start["x"].as_i64().ok_or("Invalid JSON")?;
+                    let start_y = start["y"].as_i64().ok_or("Invalid JSON")?;
+                    let end_x = end["x"].as_i64().ok_or("Invalid JSON")?;
+                    let end_y = end["y"].as_i64().ok_or("Invalid JSON")?;
+                    println!("start: ({}, {}), end: ({}, {})", start_x, start_y, end_x, end_y)
+                } else {
+                    println!("未找到坐标")
+                }
+
                 return Ok(image_base64);
             }
             Err(e) => {
